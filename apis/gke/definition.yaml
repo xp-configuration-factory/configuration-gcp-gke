@@ -86,12 +86,9 @@ spec:
                           default: 20
                       required:
                         - count
-                        - instanceType
                   required:
                     - id
                     - region
-                    - managementPolicies
-                    - providerConfigName
                     - nodes
               required:
                 - parameters
