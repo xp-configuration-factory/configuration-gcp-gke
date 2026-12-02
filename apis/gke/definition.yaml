@@ -12,6 +12,31 @@ spec:
     - name: v1alpha1
       served: true
       referenceable: true
+      additionalPrinterColumns:
+        - name: id
+          type: string
+          description: ID of the cluster.
+          jsonPath: .spec.parameters.id
+        - name: project
+          type: string
+          description: GCP project of the cluster.
+          jsonPath: .spec.parameters.project
+        - name: region
+          type: string
+          description: Region of the cluster.
+          jsonPath: .spec.parameters.region
+        - name: version
+          type: string
+          description: Kubernetes version.
+          jsonPath: .spec.parameters.version
+        - name: nodes
+          type: integer
+          description: Desired node count.
+          jsonPath: .spec.parameters.nodes.count
+        - name: cluster
+          type: string
+          description: Name of the GKE cluster in GCP.
+          jsonPath: .status.gke.clusterName
       schema:
         openAPIV3Schema:
           type: object
