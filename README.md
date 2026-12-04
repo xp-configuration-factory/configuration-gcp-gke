@@ -2,7 +2,7 @@
 
 This repository contains an Upbound project, tailored for users establishing their initial control plane with [Upbound](https://cloud.upbound.io). This configuration deploys fully managed [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine) clusters with secure networking and workload identity.
 
-**Version:** Crossplane v2 (namespaced resources, embedded KCL functions)
+**Version:** Crossplane v2 (namespaced resources, embedded Go function)
 
 ## Overview
 
@@ -16,7 +16,7 @@ In this specific configuration, the API contains:
 
 - **a [GCP GKE](/apis/gke/definition.yaml) custom resource type.**
 - **Composition:** Configured in [/apis/gke/composition.yaml](/apis/gke/composition.yaml)
-- **Embedded Function:** The Composition logic is encapsulated within [embedded function](/functions/gke/main.k)
+- **Embedded Function:** The Composition logic is encapsulated within [embedded Go function](/functions/gke/fn.go), with unit tests in [fn_test.go](/functions/gke/fn_test.go)
 
 ## Architecture
 
@@ -46,8 +46,8 @@ This configuration creates the following GCP resources in a managed sequence:
 This configuration follows modern Upbound DevEx best practices:
 
 - **Conditional Resource Creation:** GKE cluster is only created after service account is ready, preventing immutable field update conflicts
-- **Embedded KCL Functions:** Replaced complex patch-and-transform pipelines with maintainable KCL code
-- **Status Reference Handling:** Uses the pattern `_ocds?.resourceName?.Resource?.status?.atProvider?.field` for cross-resource dependencies
+- **Embedded Go Function:** Replaced complex patch-and-transform pipelines with a maintainable, unit-tested Go function
+- **Status Reference Handling:** Reads `status.atProvider` of the observed composed resources to wire cross-resource dependencies
 - **Comprehensive Testing:** Includes both composition tests and end-to-end deployment tests
 
 ## Dependencies
@@ -100,6 +100,7 @@ spec:
 The configuration can be tested using:
 
 - `up composition render --xrd=apis/gke/definition.yaml apis/gke/composition.yaml examples/gke-xr.yaml` to render the composition
+- `go test ./...` in `functions/gke/` to run the function unit tests
 - `up test run tests/test-*` to run composition tests in `tests/test-gke/`
 - `up test run tests/e2etest-* --e2e` to run end-to-end tests in `tests/e2etest-gke/`
 
