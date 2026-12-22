@@ -32,6 +32,7 @@ This configuration creates the following GCP resources in a managed sequence:
 - **Node Pool:** Managed node pool with custom service account and security settings
 - **Provider Configurations:** Helm and Kubernetes provider configs for cluster access
 - **Workload Identity ConfigMap:** Settings for GKE workload identity integration
+- **Deletion-ordering Usages:** Keep the cluster, node pool, service account, key and IAM binding until both provider configs are gone, so in-cluster Releases and Objects are deleted before the cluster
 
 ## Key Features
 

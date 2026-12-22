@@ -86,6 +86,12 @@ func (f *Function) RunFunction(_ context.Context, req *fnv1.RunFunctionRequest) 
 			return rsp, nil
 		}
 	}
+	for name, u := range usages(observed) {
+		if err := addDesired(desired, name, u); err != nil {
+			response.Fatal(rsp, err)
+			return rsp, nil
+		}
+	}
 	if err := response.SetDesiredComposedResources(rsp, desired); err != nil {
 		response.Fatal(rsp, errors.Wrap(err, "cannot set desired composed resources"))
 		return rsp, nil
