@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -371,5 +372,82 @@ func TestRequiredParameters(t *testing.T) {
 				t.Errorf("desired resources: want none, got %d", n)
 			}
 		})
+	}
+}
+
+func observedNamed(name string) *fnv1.Resource {
+	return &fnv1.Resource{Resource: resource.MustStructJSON(`{"metadata":{"name":"` + name + `"}}`)}
+}
+
+func TestDeletionOrderingUsages(t *testing.T) {
+	// Every resource a Usage refers to is observed, each under its own name.
+	observed := map[string]*fnv1.Resource{
+		keyServiceAccount: {Resource: resource.MustStructJSON(`{"metadata":{"name":"obs-serviceaccount"},"status":{"atProvider":{"id":"` + saID + `","email":"` + saEmail + `"},"conditions":[{"type":"Ready","status":"True"}]}}`)},
+	}
+	for _, k := range []string{keyCluster, keyNodePool, keyServiceAccountKey, keyProjectIAMMember, keyProviderConfigHelm, keyProviderConfigK8s} {
+		observed[k] = observedNamed("obs-" + k)
+	}
+	rsp := run(t, xrJSON(baseParams), observed)
+	if f := fatals(rsp); len(f) != 0 {
+		t.Fatalf("fatal results: %q", f)
+	}
+
+	used := map[string][2]string{
+		keyCluster:           {"container.gcp.m.upbound.io/v1beta1", "Cluster"},
+		keyNodePool:          {"container.gcp.m.upbound.io/v1beta1", "NodePool"},
+		keyServiceAccount:    {"cloudplatform.gcp.m.upbound.io/v1beta1", "ServiceAccount"},
+		keyServiceAccountKey: {"cloudplatform.gcp.m.upbound.io/v1beta1", "ServiceAccountKey"},
+		keyProjectIAMMember:  {"cloudplatform.gcp.m.upbound.io/v1beta1", "ProjectIAMMember"},
+	}
+	users := map[string][2]string{
+		keyProviderConfigHelm: {"helm.m.crossplane.io/v1beta1", "ProviderConfig"},
+		keyProviderConfigK8s:  {"kubernetes.m.crossplane.io/v1alpha1", "ProviderConfig"},
+	}
+	wantNames := []string{keyConnectionSecret, keyCluster, keyNodePool, keyProjectIAMMember, keyProviderConfigHelm, keyProviderConfigK8s, keyServiceAccount, keyServiceAccountKey, keyWorkloadIdentitySetting}
+	for u := range used {
+		for b := range users {
+			n := "usage-" + u + "-by-" + b
+			wantNames = append(wantNames, n)
+
+			if diff := cmp.Diff(map[string]any{
+				"replayDeletion": true,
+				"reason":         u + " must stay until every in-cluster resource using " + b + " is deleted",
+				"of": map[string]any{
+					"apiVersion":  used[u][0],
+					"kind":        used[u][1],
+					"resourceRef": map[string]any{"name": "obs-" + u},
+				},
+				"by": map[string]any{
+					"apiVersion":  users[b][0],
+					"kind":        users[b][1],
+					"resourceRef": map[string]any{"name": "obs-" + b},
+				},
+			}, at(t, rsp, n, "spec")); diff != "" {
+				t.Errorf("%s: spec (-want +got):\n%s", n, diff)
+			}
+			if got := at(t, rsp, n, "apiVersion"); got != "protection.crossplane.io/v1beta1" {
+				t.Errorf("%s: apiVersion: got %v", n, got)
+			}
+			if got := at(t, rsp, n, "kind"); got != "Usage" {
+				t.Errorf("%s: kind: got %v", n, got)
+			}
+		}
+	}
+	slices.Sort(wantNames)
+	if diff := cmp.Diff(wantNames, names(rsp)); diff != "" {
+		t.Errorf("desired resources (-want +got):\n%s", diff)
+	}
+}
+
+func TestDeletionOrderingWaitsForBothSides(t *testing.T) {
+	// The cluster is observed but no ProviderConfig is: there is nothing to order yet.
+	rsp := run(t, xrJSON(baseParams), map[string]*fnv1.Resource{
+		keyServiceAccount: {Resource: resource.MustStructJSON(observedSA(true))},
+		keyCluster:        observedNamed("obs-cluster"),
+	})
+	for _, n := range names(rsp) {
+		if strings.HasPrefix(n, "usage-") {
+			t.Errorf("%s: composed before both sides were observed", n)
+		}
 	}
 }

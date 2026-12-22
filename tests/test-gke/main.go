@@ -22,6 +22,7 @@ const (
 func main() {
 	tests := []metav1alpha1.CompositionTest{
 		compositionTest("test-gke-cluster", expectedResources(), observedResources()),
+		compositionTest("deletion-ordering-usages", usageResources(), usageObservedResources()),
 	}
 	if len(tests) == 0 { // an empty items list is not an error to up: the run just has fewer tests
 		fmt.Fprintln(os.Stderr, "no tests generated")
