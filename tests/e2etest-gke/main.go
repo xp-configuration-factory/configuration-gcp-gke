@@ -35,7 +35,7 @@ func main() {
 		Metadata:   &metav1.ObjectMeta{Name: ptr.To("e2etest-gke-cluster")},
 		Spec: &metav1alpha1.E2ETestSpec{
 			Crossplane: &metav1alpha1.E2ETestSpecCrossplane{
-				Version: ptr.To("2.5.0-up.1"),
+				Version: ptr.To("2.5.0-up.2"),
 				AutoUpgrade: &metav1alpha1.E2ETestSpecCrossplaneAutoUpgrade{
 					Channel: ptr.To(metav1alpha1.E2ETestSpecCrossplaneAutoUpgradeChannelRapid),
 				},
