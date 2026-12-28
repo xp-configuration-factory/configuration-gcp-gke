@@ -1,0 +1,12 @@
+apiVersion: apiextensions.crossplane.io/v1alpha1
+kind: ManagedResourceActivationPolicy
+metadata:
+  name: configuration-gcp-gke
+spec:
+  activate:
+  - clusters.container.gcp.m.upbound.io
+  - nodepools.container.gcp.m.upbound.io
+  - objects.kubernetes.m.crossplane.io
+  - projectiammembers.cloudplatform.gcp.m.upbound.io
+  - serviceaccountkeys.cloudplatform.gcp.m.upbound.io
+  - serviceaccounts.cloudplatform.gcp.m.upbound.io
