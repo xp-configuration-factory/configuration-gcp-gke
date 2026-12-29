@@ -31,7 +31,7 @@ spec:
           jsonPath: .spec.parameters.version
         - name: nodes
           type: integer
-          description: Desired node count.
+          description: Desired node count per zone.
           jsonPath: .spec.parameters.nodes.count
         - name: cluster
           type: string
@@ -100,10 +100,10 @@ spec:
                       properties:
                         count:
                           type: integer
-                          description: Desired node count, from 1 to 100.
+                          description: Desired node count per zone. The node pool is regional, so in a region with three zones it gets three times as many nodes.
                         instanceType:
                           type: string
-                          description: instance types associated with the Node Group.
+                          description: GCP machine type of the nodes, e.g. e2-standard-4.
                           default: n1-standard-4
                         diskSizeGb:
                           type: integer
